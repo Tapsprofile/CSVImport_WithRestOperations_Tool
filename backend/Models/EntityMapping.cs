@@ -9,9 +9,12 @@ public sealed record EntityMapping(
     int Sequence,
     string EntityName,
     string Header,
-    string FieldUuid)
+    string FieldUuid,
+    string Endpoint)
 {
     public string NormalizedHeader => Header.Trim();
+
+    public string NormalizedEndpoint => Endpoint.Trim();
 
     public static bool TryParseSequence(string? value, out int sequence)
     {

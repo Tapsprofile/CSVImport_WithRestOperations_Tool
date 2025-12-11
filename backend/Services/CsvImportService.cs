@@ -1,9 +1,14 @@
 using System.Globalization;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Backend.Models;
+using Backend.Options;
 using Backend.Services.Interfaces;
 using CsvHelper;
 using CsvHelper.Configuration;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace Backend.Services;
 
@@ -17,11 +22,18 @@ public sealed class CsvImportService : ICsvImportService
 
     private readonly ILogger<CsvImportService> _logger;
     private readonly IImportRunStore _runStore;
+    private readonly IHttpClientFactory _httpClientFactory;
 
-    public CsvImportService(ILogger<CsvImportService> logger, IImportRunStore runStore)
+    public CsvImportService(
+        ILogger<CsvImportService> logger,
+        IImportRunStore runStore,
+        IHttpClientFactory httpClientFactory,
+        IOptions<RemoteApiOptions> remoteApiOptions)
     {
         _logger = logger;
         _runStore = runStore;
+        _httpClientFactory = httpClientFactory;
+        _ = remoteApiOptions.Value; // force validation/registration
     }
 
     public async Task<ImportSummary> ProcessAsync(IFormFile dataFile, IFormFile mappingFile, CancellationToken cancellationToken)
@@ -60,7 +72,7 @@ public sealed class CsvImportService : ICsvImportService
         foreach (var row in dataRows)
         {
             var rowResult = new RowProcessResult(row.RowNumber, row.Values);
-            ProcessRow(rowResult, groupedMappings);
+            await ProcessRowAsync(rowResult, groupedMappings, cancellationToken);
             rowResults.Add(rowResult);
         }
 
@@ -122,19 +134,32 @@ public sealed class CsvImportService : ICsvImportService
                 continue;
             }
 
-            mappings.Add(new EntityMapping(sequence, record.Entity.Trim(), record.Header.Trim(), record.FieldUuid.Trim()));
+            if (string.IsNullOrWhiteSpace(record.Endpoint))
+            {
+                throw new InvalidOperationException($"Mapping row for entity '{record.Entity}' is missing the Endpoint column.");
+            }
+
+            mappings.Add(new EntityMapping(
+                sequence,
+                record.Entity.Trim(),
+                record.Header.Trim(),
+                record.FieldUuid.Trim(),
+                record.Endpoint.Trim()));
         }
 
         return mappings;
     }
 
-    private void ProcessRow(RowProcessResult rowResult, IReadOnlyList<EntityMapping[]> groupedMappings)
+    private async Task ProcessRowAsync(RowProcessResult rowResult, IReadOnlyList<EntityMapping[]> groupedMappings, CancellationToken cancellationToken)
     {
         string? previousEntityId = null;
 
         foreach (var group in groupedMappings)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             var entityName = group[0].EntityName;
+            var endpoint = group[0].NormalizedEndpoint;
             var payload = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var missingHeaders = new List<string>();
 
@@ -159,9 +184,20 @@ public sealed class CsvImportService : ICsvImportService
             {
                 Sequence = group[0].Sequence,
                 EntityName = entityName,
+                Endpoint = endpoint,
                 ParentEntityId = previousEntityId,
                 Payload = new Dictionary<string, string>(payload, StringComparer.OrdinalIgnoreCase)
             };
+
+            if (string.IsNullOrWhiteSpace(endpoint))
+            {
+                var reason = $"Entity '{entityName}' is missing an endpoint URL in the mapping sheet.";
+                entityResult.Success = false;
+                entityResult.Message = reason;
+                rowResult.FailureReasons.Add(reason);
+                rowResult.EntityResults.Add(entityResult);
+                break;
+            }
 
             if (payload.Count == 0)
             {
@@ -178,20 +214,35 @@ public sealed class CsvImportService : ICsvImportService
                 _logger.LogWarning("{Warning} (row {Row})", warning, rowResult.RowNumber);
             }
 
-            try
-            {
-                entityResult.GeneratedEntityId = Guid.NewGuid().ToString();
-                entityResult.Success = true;
-                entityResult.Message = "Simulated POST completed";
-                previousEntityId = entityResult.GeneratedEntityId;
-            }
-            catch (Exception ex)
+            var dispatchResult = await SendPayloadAsync(endpoint, payload, cancellationToken);
+            entityResult.StatusCode = dispatchResult.StatusCode;
+            entityResult.ResponseSnippet = dispatchResult.ResponseSnippet;
+
+            if (!dispatchResult.Success)
             {
                 entityResult.Success = false;
-                entityResult.Message = ex.Message;
-                rowResult.FailureReasons.Add($"Entity '{entityName}' failed: {ex.Message}");
-                _logger.LogError(ex, "Entity {Entity} failed for row {Row}", entityName, rowResult.RowNumber);
+                entityResult.Message = dispatchResult.Message;
+                rowResult.FailureReasons.Add($"Entity '{entityName}' failed: {dispatchResult.Message}");
+                rowResult.EntityResults.Add(entityResult);
+                _logger.LogWarning("Entity {Entity} failed for row {Row}: {Message}", entityName, rowResult.RowNumber, dispatchResult.Message);
+                break;
             }
+
+            if (string.IsNullOrWhiteSpace(dispatchResult.EntityId))
+            {
+                var reason = $"Entity '{entityName}' succeeded but did not return an identifier.";
+                entityResult.Success = false;
+                entityResult.Message = reason;
+                rowResult.FailureReasons.Add(reason);
+                rowResult.EntityResults.Add(entityResult);
+                _logger.LogWarning("Entity {Entity} missing identifier for row {Row}", entityName, rowResult.RowNumber);
+                break;
+            }
+
+            entityResult.GeneratedEntityId = dispatchResult.EntityId;
+            entityResult.Success = true;
+            entityResult.Message = dispatchResult.Message;
+            previousEntityId = entityResult.GeneratedEntityId;
 
             rowResult.EntityResults.Add(entityResult);
 
@@ -202,6 +253,65 @@ public sealed class CsvImportService : ICsvImportService
         }
     }
 
+    private async Task<RemoteCallResult> SendPayloadAsync(string endpoint, IReadOnlyDictionary<string, string> payload, CancellationToken cancellationToken)
+    {
+        var client = _httpClientFactory.CreateClient("RemoteApi");
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+        {
+            Content = JsonContent.Create(payload)
+        };
+
+        var response = await client.SendAsync(request, cancellationToken);
+        var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+        var snippet = responseBody.Length > 512 ? responseBody[..512] + "…" : responseBody;
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return new RemoteCallResult(false, $"HTTP {(int)response.StatusCode}: {response.ReasonPhrase}", null, (int)response.StatusCode, snippet);
+        }
+
+        var entityId = ExtractIdentifier(responseBody);
+
+        return new RemoteCallResult(true, $"HTTP {(int)response.StatusCode}", entityId, (int)response.StatusCode, snippet);
+    }
+
+    private static string? ExtractIdentifier(string responseBody)
+    {
+        if (string.IsNullOrWhiteSpace(responseBody))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(responseBody);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                var preferredKeys = new[] { "id", "entityId", "Id", "ID" };
+
+                foreach (var key in preferredKeys)
+                {
+                    if (document.RootElement.TryGetProperty(key, out var property))
+                    {
+                        return property.ValueKind switch
+                        {
+                            JsonValueKind.String => property.GetString(),
+                            JsonValueKind.Number => property.GetRawText(),
+                            _ => null
+                        };
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // ignore malformed JSON and fall through
+        }
+
+        return null;
+    }
+
     private sealed record RowData(int RowNumber, IReadOnlyDictionary<string, string> Values);
 
     private sealed class MappingCsvRow
@@ -210,5 +320,8 @@ public sealed class CsvImportService : ICsvImportService
         public string Entity { get; init; } = string.Empty;
         public string Header { get; init; } = string.Empty;
         public string FieldUuid { get; init; } = string.Empty;
+        public string Endpoint { get; init; } = string.Empty;
     }
+
+    private sealed record RemoteCallResult(bool Success, string Message, string? EntityId, int StatusCode, string ResponseSnippet);
 }

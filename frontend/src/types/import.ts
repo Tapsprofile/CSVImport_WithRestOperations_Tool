@@ -1,10 +1,13 @@
 export interface EntityOperationResult {
   sequence: number;
   entityName: string;
+  endpoint: string;
   success: boolean;
   message: string;
   generatedEntityId?: string;
   parentEntityId?: string;
+  statusCode: number;
+  responseSnippet: string;
   payload: Record<string, string>;
 }
 

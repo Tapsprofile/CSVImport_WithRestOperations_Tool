@@ -207,7 +207,8 @@ onMounted(() => {
                       <span class="tag" :class="pickColor(entity.success)"></span>
                       <strong>{{ entity.sequence }}. {{ entity.entityName }}</strong>
                     </header>
-                    <p>{{ entity.message }}</p>
+                    <p class="endpoint-label">→ {{ entity.endpoint || 'N/A' }}</p>
+                    <p>{{ entity.message }} (status {{ entity.statusCode || '—' }})</p>
                     <p v-if="entity.generatedEntityId"><small>ID: {{ entity.generatedEntityId }}</small></p>
                     <details>
                       <summary>Payload</summary>
@@ -217,6 +218,10 @@ onMounted(() => {
                           <span>{{ value }}</span>
                         </li>
                       </ul>
+                    </details>
+                    <details>
+                      <summary>Response</summary>
+                      <pre>{{ entity.responseSnippet || '(empty)' }}</pre>
                     </details>
                   </li>
                 </ol>
