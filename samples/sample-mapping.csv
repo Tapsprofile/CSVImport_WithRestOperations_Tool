@@ -1,0 +1,8 @@
+Sequence,Entity,Header,FieldUuid
+1,Account,Account Name,uuid-account-name
+1,Account,Account Email,uuid-account-email
+1,Account,Billing Country,uuid-account-country
+2,Primary Contact,Contact Name,uuid-contact-name
+2,Primary Contact,Contact Email,uuid-contact-email
+2,Primary Contact,Contact Phone,uuid-contact-phone
+3,Subscription,Subscription Tier,uuid-subscription-tier
