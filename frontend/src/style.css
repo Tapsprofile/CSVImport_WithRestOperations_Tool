@@ -1,0 +1,396 @@
+:root {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #0f172a;
+  background-color: #f5f6fb;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #f8fbff 0%, #eef2ff 45%, #f5f6fb 100%);
+  min-height: 100vh;
+}
+
+#app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.75rem;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0 0 1rem;
+  color: #475569;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.hero {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: stretch;
+}
+
+.eyebrow {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #64748b;
+  margin-bottom: 0.5rem;
+}
+
+.lede {
+  font-size: 1.05rem;
+  max-width: 48ch;
+}
+
+.hero-meta {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-meta li {
+  background: #edf2ff;
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.9rem;
+  color: #3b82f6;
+}
+
+.status-card {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 24px;
+  padding: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.status-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1.25rem;
+  margin: 0;
+}
+
+.status-card dt {
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.status-card dd {
+  margin: 0;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.status-label {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.status-value {
+  font-size: 1.15rem;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.card {
+  background: #fff;
+  border-radius: 28px;
+  padding: 1.75rem;
+  box-shadow:
+    0 30px 60px rgba(15, 23, 42, 0.08),
+    0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.upload-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.file-drop {
+  border: 1px dashed #cbd5f5;
+  border-radius: 20px;
+  padding: 1.5rem;
+  background: #f8fbff;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+
+.file-drop input {
+  display: none;
+}
+
+.file-drop span {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.file-drop p {
+  margin: 0;
+  color: #334155;
+  font-weight: 500;
+}
+
+.file-drop .placeholder {
+  color: #94a3b8;
+}
+
+.file-drop small {
+  color: #475569;
+}
+
+.mapping-hint code {
+  display: inline-block;
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 0.35rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+button {
+  border: none;
+  border-radius: 999px;
+  padding: 0.85rem 1.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, opacity 200ms;
+  width: fit-content;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.ghost {
+  background: transparent;
+  border: 1px solid #cbd5f5;
+  color: #2563eb;
+  border-radius: 12px;
+}
+
+.error {
+  color: #dc2626;
+}
+
+.success {
+  color: #16a34a;
+}
+
+.results-card header,
+.history-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.pill-group {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 0.15rem 0.85rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+.pill.success {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.pill.danger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.results-table {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+details {
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 0.5rem 1rem;
+  background: #fdfdff;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::marker,
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.row-title {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.row-meta {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.tag {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  display: inline-block;
+  background: #cbd5f5;
+}
+
+.tag.success {
+  background: #16a34a;
+}
+
+.tag.danger {
+  background: #dc2626;
+}
+
+.row-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.row-columns section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1rem;
+  border: 1px solid #f2f4f8;
+}
+
+.row-columns ul {
+  margin: 0;
+  padding-left: 1rem;
+  color: #475569;
+}
+
+.entity-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.entity-list li {
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 1rem;
+}
+
+.entity-list li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.entity-list details {
+  margin-top: 0.35rem;
+}
+
+.alert {
+  background: #fef2f2;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  border: 1px solid #fee2e2;
+  color: #b91c1c;
+  margin-top: 1rem;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.history-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+}
+
+.placeholder {
+  color: #94a3b8;
+}
+
+@media (max-width: 640px) {
+  button {
+    width: 100%;
+  }
+
+  .status-card dl {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+}
