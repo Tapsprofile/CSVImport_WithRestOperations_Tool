@@ -18,10 +18,10 @@ The Vue 3 UI coordinates the uploads, displays summary metrics, and surfaces det
 
 ```
 Sequence,Entity,Header,FieldUuid,Endpoint
-1,Company,Company Name,uuid-company-name,https://api.example.com/accounts
-1,Company,Company Email,uuid-company-email,https://api.example.com/accounts
-2,Contact,Contact Name,uuid-contact-name,https://api.example.com/contacts
-2,Contact,Contact Email,uuid-contact-email,https://api.example.com/contacts
+1,Company,Company Name,uuid-company-name,http://localhost:7070/api/accounts
+1,Company,Company Email,uuid-company-email,http://localhost:7070/api/accounts
+2,Contact,Contact Name,uuid-contact-name,http://localhost:7070/api/contacts
+2,Contact,Contact Email,uuid-contact-email,http://localhost:7070/api/contacts
 ```
 
 - **Sequence** – Order in which entity POSTs run. All rows with the same number are sent together before the service moves to the next entity.
@@ -36,7 +36,15 @@ Each successful entity call reads the identifier returned by the remote service 
 
 ## Running Locally
 
-### 1. Backend (ASP.NET Core)
+### 1. Mock remote API (optional but handy for local testing)
+
+The repository includes a lightweight service that echoes payloads and returns fresh IDs so you can validate the full orchestration loop without touching a real backend.
+
+```bash
+dotnet run --project mock-api/mock-api.csproj --urls http://localhost:7070
+```
+
+### 2. Backend (ASP.NET Core)
 
 ```bash
 dotnet restore backend/backend.csproj
@@ -52,9 +60,9 @@ Configure the outbound REST destination in `backend/appsettings.Development.json
 
 ```jsonc
 "RemoteApi": {
-  "BaseUrl": "https://api.example.com",
+  "BaseUrl": "http://localhost:7070",
   "DefaultHeaders": {
-    "Authorization": "Bearer <token>"
+    "Authorization": "Bearer <token-if-needed>"
   }
 }
 ```
@@ -62,7 +70,7 @@ Configure the outbound REST destination in `backend/appsettings.Development.json
 - `BaseUrl` is optional; relative `Endpoint` values from the mapping sheet are combined with it when present.
 - `DefaultHeaders` apply to every outbound POST (keep auth, tenant, etc. out of the CSV).
 
-### 2. Frontend (Vue 3)
+### 3. Frontend (Vue 3)
 
 ```bash
 cd frontend

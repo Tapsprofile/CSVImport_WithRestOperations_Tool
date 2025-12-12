@@ -1,8 +1,8 @@
 Sequence,Entity,Header,FieldUuid,Endpoint
-1,Account,Account Name,uuid-account-name,https://api.example.com/accounts
-1,Account,Account Email,uuid-account-email,https://api.example.com/accounts
-1,Account,Billing Country,uuid-account-country,https://api.example.com/accounts
-2,Primary Contact,Contact Name,uuid-contact-name,https://api.example.com/contacts
-2,Primary Contact,Contact Email,uuid-contact-email,https://api.example.com/contacts
-2,Primary Contact,Contact Phone,uuid-contact-phone,https://api.example.com/contacts
-3,Subscription,Subscription Tier,uuid-subscription-tier,https://api.example.com/subscriptions
+1,Account,Account Name,uuid-account-name,http://localhost:7070/api/accounts
+1,Account,Account Email,uuid-account-email,http://localhost:7070/api/accounts
+1,Account,Billing Country,uuid-account-country,http://localhost:7070/api/accounts
+2,Primary Contact,Contact Name,uuid-contact-name,http://localhost:7070/api/contacts
+2,Primary Contact,Contact Email,uuid-contact-email,http://localhost:7070/api/contacts
+2,Primary Contact,Contact Phone,uuid-contact-phone,http://localhost:7070/api/contacts
+3,Subscription,Subscription Tier,uuid-subscription-tier,http://localhost:7070/api/subscriptions
